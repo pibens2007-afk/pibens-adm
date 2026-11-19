@@ -10,6 +10,26 @@ const Presenca = {
   _dados: [],
   _membros: [],
 
+  _dataISO(v) {
+    if (!v) return '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+    if (/^\d{2}\/\d{2}\/\d{4}$/.test(v)) {
+      const [d, m, a] = v.split('/');
+      return `${a}-${m}-${d}`;
+    }
+    return '';
+  },
+
+  _ordenarPorData(lista) {
+    return [...lista].sort((a, b) => {
+      const da = this._dataISO(a.Data);
+      const db = this._dataISO(b.Data);
+      if (!da) return 1;
+      if (!db) return -1;
+      return db.localeCompare(da);
+    });
+  },
+
   async render() {
     const c = document.getElementById('content');
     if (!c) return;
@@ -38,7 +58,7 @@ const Presenca = {
 
   _renderTudo() {
     const c = document.getElementById('content');
-    const lista = [...this._dados].sort((a, b) => new Date(b.Data) - new Date(a.Data));
+    const lista = this._ordenarPorData(this._dados);
 
     c.innerHTML = `
       <div class="data-card" style="margin-bottom:24px; background:linear-gradient(135deg, #2563eb, #7c3aed); color:#fff; border:none; padding:24px; border-radius:16px; display:flex; justify-content:space-between; align-items:center;">
@@ -84,32 +104,19 @@ const Presenca = {
     const corTaxa = taxa >= 70 ? '#10b981' : taxa >= 50 ? '#f59e0b' : '#dc2626';
 
     let faltantesDesteCulto = [];
-    
-    if (index > 0) {
-      const cultoAnterior = listaCompleta[index - 1];
+
+    const cultoAnterior = listaCompleta[index + 1];
+    if (cultoAnterior) {
       let presAnterior = [];
       let presAtual = [];
       try { presAnterior = JSON.parse(cultoAnterior.MembrosPresentes || '[]'); } catch(e) {}
       try { presAtual = JSON.parse(p.MembrosPresentes || '[]'); } catch(e) {}
-      
+
       faltantesDesteCulto = this._membros.filter(m => 
         presAnterior.includes(String(m.sheetRowIndex)) && 
         !presAtual.includes(String(m.sheetRowIndex)) &&
         (m.Situação || 'Ativo') === 'Ativo'
       );
-    } else if (index === 0) {
-      const cultoAnterior = listaCompleta[1];
-      if (cultoAnterior) {
-        let presAnterior = [];
-        let presAtual = [];
-        try { presAnterior = JSON.parse(cultoAnterior.MembrosPresentes || '[]'); } catch(e) {}
-        try { presAtual = JSON.parse(p.MembrosPresentes || '[]'); } catch(e) {}
-        faltantesDesteCulto = this._membros.filter(m => 
-          presAnterior.includes(String(m.sheetRowIndex)) && 
-          !presAtual.includes(String(m.sheetRowIndex)) &&
-          (m.Situação || 'Ativo') === 'Ativo'
-        );
-      }
     }
 
     const qtdFaltantes = faltantesDesteCulto.length;
@@ -156,7 +163,7 @@ const Presenca = {
       let presentes = [];
       try { if (p.MembrosPresentes) presentes = JSON.parse(p.MembrosPresentes); } catch (e) { presentes = []; }
 
-      const listaCompleta = [...this._dados].sort((a, b) => new Date(b.Data) - new Date(a.Data));
+      const listaCompleta = this._ordenarPorData(this._dados);
       const indexAtual = listaCompleta.findIndex(x => x.sheetRowIndex == id);
       
       let faltantes = [];

@@ -9,6 +9,27 @@ const Presenca = {
 
   _dados: [],
   _membros: [],
+  _CACHE_KEY: 'pibens_presenca_cache_v1',
+
+  _salvarCache() {
+    try {
+      localStorage.setItem(this._CACHE_KEY, JSON.stringify({
+        ts: Date.now(),
+        cultos: this._dados,
+        membros: this._membros
+      }));
+    } catch (e) {}
+  },
+
+  _lerCache() {
+    try {
+      const raw = localStorage.getItem(this._CACHE_KEY);
+      if (!raw) return null;
+      const cache = JSON.parse(raw);
+      if (!cache || !Array.isArray(cache.cultos)) return null;
+      return cache;
+    } catch (e) { return null; }
+  },
 
   _dataISO(v) {
     if (!v) return '';
@@ -44,13 +65,26 @@ const Presenca = {
       
       this._dados = cultos || [];
       this._membros = membros || [];
+      this._salvarCache();
       this._renderTudo();
     } catch (e) {
+      const cache = e.transitorio ? this._lerCache() : null;
+      if (cache) {
+        this._dados = cache.cultos;
+        this._membros = cache.membros || [];
+        this._renderTudo();
+        UI.toast('Sem conexão com o servidor — exibindo dados salvos.', 'warning', 6000);
+        return;
+      }
+
       c.innerHTML = `
         <div class="empty-state">
           <div class="empty-state-icon" style="color:#dc2626;"><i class="fas fa-exclamation-triangle"></i></div>
           <div class="empty-state-title">Erro ao carregar</div>
           <div class="empty-state-text">${UI.escapar(e.message)}</div>
+          <button class="btn btn-primary" style="margin-top:16px;" onclick="Presenca.render()">
+            <i class="fas fa-rotate-right"></i> Tentar novamente
+          </button>
         </div>
       `;
     }

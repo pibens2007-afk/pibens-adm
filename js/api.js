@@ -12,7 +12,7 @@ const API = {
   async call(funcao, args = [], opcoes = {}) {
     if (!funcao) throw new Error('Função não especificada.');
 
-    const maxTentativas = opcoes.tentativas || (this._ehIdempotente(funcao) ? 2 : 1);
+    const maxTentativas = opcoes.tentativas || (this._ehIdempotente(funcao) ? 3 : 1);
     const timeout = opcoes.timeout || CONFIG.API_TIMEOUT;
     let ultimoErro = null;
 
@@ -22,7 +22,8 @@ const API = {
       } catch (e) {
         ultimoErro = e;
         if (!e.transitorio || tentativa === maxTentativas) throw e;
-        await new Promise((r) => setTimeout(r, 700 * tentativa));
+        const espera = 600 * Math.pow(2, tentativa - 1) + Math.floor(Math.random() * 300);
+        await new Promise((r) => setTimeout(r, espera));
       }
     }
 
@@ -46,6 +47,12 @@ const API = {
 
       if (resp.redirected && /accounts\.google\.com|servicelogin/i.test(resp.url)) {
         throw this._erroAutorizacao();
+      }
+
+      if (resp.status === 429 || resp.status >= 500) {
+        const erro = new Error(CONFIG.MSG.ERRO_CONEXAO);
+        erro.transitorio = true;
+        throw erro;
       }
 
       const texto = await resp.text();

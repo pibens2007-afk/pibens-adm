@@ -234,7 +234,7 @@ const CONFIG = {
 
   MSG: {
     ERRO_CONEXAO:     'Tempo esgotado. Verifique sua conexão e tente novamente.',
-    ERRO_SEM_CONEXAO: 'Não foi possível falar com o servidor. Verifique sua internet; se persistir, reautorize o Apps Script.',
+    ERRO_SEM_CONEXAO: 'Não foi possível falar com o servidor. Verifique sua internet e tente novamente.',
     ERRO_AUTORIZACAO: 'O servidor pediu autorização (Apps Script). Abra o projeto no Apps Script e reautorize o acesso.',
     ERRO_JSON:        'Resposta inválida do servidor.',
     ERRO_GENERICO:    'Ocorreu um erro. Tente novamente.',

@@ -255,7 +255,7 @@ const Presenca = {
           <div class="pres-modal-lista-header"><strong>Lista de Presença</strong><span id="contador-checkin">${presentes.length} marcados</span></div>
           <div class="pres-modal-lista-itens">
             ${listaMembros.map(m => {
-              const isChecked = presentes.includes(String(m.sheetRowIndex));
+              const isChecked = presentes.includes(String(m.sheetRowIndex)) || presentes.includes(m.Nome);
               const nomeExibicao = `${UI.escapar(m.Nome)}${m.Apelido ? ` <span class="pres-modal-apelido">(${UI.escapar(m.Apelido)})</span>` : ''}`;
               return `<label class="pres-modal-checkin-item ${isChecked ? 'is-checked' : ''}"><input type="checkbox" class="check-membro" value="${m.sheetRowIndex}" ${isChecked ? 'checked' : ''} onchange="Presenca._atualizarContador(this)"><span class="pres-modal-checkin-nome">${nomeExibicao}</span></label>`;
             }).join('')}
@@ -281,12 +281,15 @@ const Presenca = {
     const checkboxes = document.querySelectorAll('.check-membro:checked');
     const presentes = Array.from(checkboxes).map(cb => cb.value);
     const p = this._dados.find(x => x.sheetRowIndex == idCulto);
-    if (!p) return;
+    if (!p) return UI.toast('Registro não encontrado. Recarregue a página e tente novamente.', 'error');
 
     const dadosAtualizados = { ...p, TotalPresentes: presentes.length.toString(), MembrosPresentes: JSON.stringify(presentes) };
 
     try {
       await API.salvar(CONFIG.TABELAS.PRESENCAS, dadosAtualizados, idCulto);
+      const idx = this._dados.findIndex(x => x.sheetRowIndex == idCulto);
+      if (idx >= 0) this._dados[idx] = dadosAtualizados;
+      this._salvarCache();
       UI.toast('Presença salva com sucesso!', 'success');
       UI.closeModal();
       this.render();
@@ -328,6 +331,10 @@ const Presenca = {
     const dados = {};
     CONFIG.CAMPOS.Presencas.forEach(campo => { const input = form.querySelector(`[name="${campo.nome}"]`); if (input) dados[campo.nome] = input.value.trim(); });
     if (!dados.Data || !dados.Tipo) return UI.toast('Data e Tipo são obrigatórios', 'error');
+    if (id) {
+      const existente = this._dados.find(x => x.sheetRowIndex == id);
+      if (existente && existente.MembrosPresentes) dados.MembrosPresentes = existente.MembrosPresentes;
+    }
     try { await API.salvar(CONFIG.TABELAS.PRESENCAS, dados, id ? parseInt(id) : null); UI.toast('Culto salvo com sucesso!', 'success'); UI.closeModal(); this.render(); } catch (e) { UI.toast('Erro: ' + e.message, 'error'); }
   },
 

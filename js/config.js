@@ -226,6 +226,7 @@ const CONFIG = {
       secao: 'Integrações',
       itens: [
         { id: 'portal-membro', label: 'Portal do Membro', icon: 'fa-mobile-alt', modulo: 'PortalMembro' },
+        { id: 'instagram',     label: 'Instagram',        icon: 'fa-instagram',  modulo: 'Instagram' },
         { id: 'enquetes',      label: 'Enquetes',         icon: 'fa-poll',       modulo: 'Enquetes' },
         { id: 'testemunhos',   label: 'Testemunhos',      icon: 'fa-microphone', modulo: 'Testemunhos' }
       ]

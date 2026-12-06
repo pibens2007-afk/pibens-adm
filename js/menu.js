@@ -77,6 +77,7 @@ const Menu = {
       case 'Logs':             if (typeof Logs !== 'undefined') Logs.render(); break;
       case 'IA':               if (typeof IA !== 'undefined') IA.render(); break;
       case 'PortalMembro':     if (typeof PortalMembro !== 'undefined') PortalMembro.render(); break;
+      case 'Instagram':        if (typeof Instagram !== 'undefined') Instagram.render(); break;
       case 'Enquetes':         if (typeof Enquetes !== 'undefined') Enquetes.render(); break;
       case 'Testemunhos':      if (typeof Testemunhos !== 'undefined') Testemunhos.render(); break;
       default:

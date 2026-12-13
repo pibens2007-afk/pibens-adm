@@ -134,31 +134,32 @@ const Presenca = {
     `;
   },
 
-  _calcularFaltas() {
-    const faltas = {};
-    const lista = this._ordenarPorData(this._dados);
-    for (let i = 0; i < lista.length - 1; i++) {
-      const atual = lista[i];
-      const anterior = lista[i + 1];
-      let presAtual = [], presAnterior = [];
-      try { presAtual = JSON.parse(atual.MembrosPresentes || '[]'); } catch (e) {}
-      try { presAnterior = JSON.parse(anterior.MembrosPresentes || '[]'); } catch (e) {}
-      const setAtual = new Set(presAtual.map(String));
-      presAnterior.forEach(id => {
-        const key = String(id);
-        if (!setAtual.has(key)) faltas[key] = (faltas[key] || 0) + 1;
-      });
-    }
-    return faltas;
-  },
-
   _listarFaltasGraves() {
-    const faltas = this._calcularFaltas();
+    const lista = this._ordenarPorData(this._dados);
+    const ultimos = lista.slice(0, 6);
+    if (ultimos.length < 6) return [];
+
+    const presentesPorCulto = ultimos.map(culto => {
+      try { return new Set(JSON.parse(culto.MembrosPresentes || '[]').map(String)); }
+      catch (e) { return new Set(); }
+    });
+
+    const compareceuAntes = new Set();
+    for (let i = 6; i < lista.length; i++) {
+      let ids = [];
+      try { ids = JSON.parse(lista[i].MembrosPresentes || '[]'); } catch (e) {}
+      ids.forEach(id => compareceuAntes.add(String(id)));
+    }
+
     return this._membros
       .filter(m => (m.Situação || 'Ativo') === 'Ativo')
-      .map(m => ({ membro: m, faltas: faltas[String(m.sheetRowIndex)] || 0 }))
-      .filter(x => x.faltas > 6)
-      .sort((a, b) => b.faltas - a.faltas || (a.membro.Nome || '').localeCompare(b.membro.Nome || ''));
+      .filter(m => compareceuAntes.size === 0 || compareceuAntes.has(String(m.sheetRowIndex)))
+      .map(m => ({
+        membro: m,
+        faltas: presentesPorCulto.filter(set => !set.has(String(m.sheetRowIndex))).length
+      }))
+      .filter(x => x.faltas === 6)
+      .sort((a, b) => (a.membro.Nome || '').localeCompare(b.membro.Nome || ''));
   },
 
   _renderAlertaFaltasGraves() {
@@ -168,7 +169,7 @@ const Presenca = {
     return `
       <div class="pres-faltas-graves" style="margin-bottom:24px;">
         <h4 class="pres-faltas-graves-titulo">
-          <i class="fas fa-hand-holding-heart"></i> Tratamento Especial: irmãos com mais de 6 faltas (${graves.length})
+          <i class="fas fa-hand-holding-heart"></i> Tratamento Especial: irmãos ausentes nos 6 últimos cultos (${graves.length})
         </h4>
         <div class="pres-faltas-graves-lista">
           ${graves.map(({ membro: m, faltas }) => {
@@ -180,7 +181,7 @@ const Presenca = {
               <div class="pres-faltas-graves-item">
                 <div class="pres-faltas-graves-info">
                   <span class="pres-faltas-graves-membro"><strong>${UI.escapar(m.Nome)}</strong>${m.Apelido ? ` (${UI.escapar(m.Apelido)})` : ''}</span>
-                  <span class="pres-faltas-graves-badge"><i class="fas fa-user-slash"></i> ${faltas} falta(s)</span>
+                  <span class="pres-faltas-graves-badge"><i class="fas fa-user-slash"></i> ${faltas} cultos seguidos</span>
                 </div>
                 ${telLimpo
                   ? `<a href="https://wa.me/55${telLimpo}?text=${msgWpp}" target="_blank" rel="noopener noreferrer" class="pres-faltas-graves-whatsapp"><i class="fab fa-whatsapp"></i> Zap — Tratamento Especial</a>`

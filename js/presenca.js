@@ -175,7 +175,7 @@ const Presenca = {
           ${graves.map(({ membro: m, faltas }) => {
             const telLimpo = (m.Telefone || '').replace(/\D/g, '');
             const nomeChamada = m.Apelido ? m.Apelido : (m.Nome || '').split(' ')[0];
-            const msgWpp = encodeURIComponent(`Olá ${nomeChamada}, a paz do Senhor! Faz algum tempo que não temos o prazer de te ver nos nossos cultos e queremos chegar até você com muito carinho. Sua presença é especial para a nossa família e sentimos sua falta. Gostaríamos de saber como você está e se há algo em que possamos ajudar ou orar junto. Estamos torcendo por você e te esperamos de braços abertos. Se puder, vamos conversar — você é muito importante para nós!`);
+            const msgWpp = encodeURIComponent(`Olá ${nomeChamada}, a paz do Senhor! Passamos só para deixar um abraço e saber como você está. Sentimos sua falta nos últimos cultos e ficamos um pouco preocupados — não é cobrança, é porque você é como família para nós e nos importamos de verdade com você. Se estiver passando por algo difícil, seja de saúde, no trabalho, na família ou qualquer outra coisa, por favor não guarde isso só para você: o pastor está à disposição para conversar e te acolher com muito carinho. Pode falar ou mandar uma mensagem para ele neste número: +55 71 9659-0773. Estamos orando por você e por sua família. Queremos muito te ver de novo, mas acima de tudo queremos que você esteja bem. Um abraço apertado da família PIBENS!`);
 
             return `
               <div class="pres-faltas-graves-item">

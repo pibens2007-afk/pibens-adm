@@ -107,6 +107,8 @@ const Presenca = {
         </button>
       </div>
 
+      ${this._renderAlertaFaltasGraves()}
+
       <div class="data-card" style="padding:0; overflow:hidden;">
         <div class="data-table-wrap">
           <table class="data-table">
@@ -127,6 +129,65 @@ const Presenca = {
               ${lista.map((p, index) => this._renderLinha(p, index, lista)).join('')}
             </tbody>
           </table>
+        </div>
+      </div>
+    `;
+  },
+
+  _calcularFaltas() {
+    const faltas = {};
+    const lista = this._ordenarPorData(this._dados);
+    for (let i = 0; i < lista.length - 1; i++) {
+      const atual = lista[i];
+      const anterior = lista[i + 1];
+      let presAtual = [], presAnterior = [];
+      try { presAtual = JSON.parse(atual.MembrosPresentes || '[]'); } catch (e) {}
+      try { presAnterior = JSON.parse(anterior.MembrosPresentes || '[]'); } catch (e) {}
+      const setAtual = new Set(presAtual.map(String));
+      presAnterior.forEach(id => {
+        const key = String(id);
+        if (!setAtual.has(key)) faltas[key] = (faltas[key] || 0) + 1;
+      });
+    }
+    return faltas;
+  },
+
+  _listarFaltasGraves() {
+    const faltas = this._calcularFaltas();
+    return this._membros
+      .filter(m => (m.Situação || 'Ativo') === 'Ativo')
+      .map(m => ({ membro: m, faltas: faltas[String(m.sheetRowIndex)] || 0 }))
+      .filter(x => x.faltas > 6)
+      .sort((a, b) => b.faltas - a.faltas || (a.membro.Nome || '').localeCompare(b.membro.Nome || ''));
+  },
+
+  _renderAlertaFaltasGraves() {
+    const graves = this._listarFaltasGraves();
+    if (graves.length === 0) return '';
+
+    return `
+      <div class="pres-faltas-graves" style="margin-bottom:24px;">
+        <h4 class="pres-faltas-graves-titulo">
+          <i class="fas fa-hand-holding-heart"></i> Tratamento Especial: irmãos com mais de 6 faltas (${graves.length})
+        </h4>
+        <div class="pres-faltas-graves-lista">
+          ${graves.map(({ membro: m, faltas }) => {
+            const telLimpo = (m.Telefone || '').replace(/\D/g, '');
+            const nomeChamada = m.Apelido ? m.Apelido : (m.Nome || '').split(' ')[0];
+            const msgWpp = encodeURIComponent(`Olá ${nomeChamada}, a paz do Senhor! Faz algum tempo que não temos o prazer de te ver nos nossos cultos e queremos chegar até você com muito carinho. Sua presença é especial para a nossa família e sentimos sua falta. Gostaríamos de saber como você está e se há algo em que possamos ajudar ou orar junto. Estamos torcendo por você e te esperamos de braços abertos. Se puder, vamos conversar — você é muito importante para nós!`);
+
+            return `
+              <div class="pres-faltas-graves-item">
+                <div class="pres-faltas-graves-info">
+                  <span class="pres-faltas-graves-membro"><strong>${UI.escapar(m.Nome)}</strong>${m.Apelido ? ` (${UI.escapar(m.Apelido)})` : ''}</span>
+                  <span class="pres-faltas-graves-badge"><i class="fas fa-user-slash"></i> ${faltas} falta(s)</span>
+                </div>
+                ${telLimpo
+                  ? `<a href="https://wa.me/55${telLimpo}?text=${msgWpp}" target="_blank" rel="noopener noreferrer" class="pres-faltas-graves-whatsapp"><i class="fab fa-whatsapp"></i> Zap — Tratamento Especial</a>`
+                  : `<span class="pres-alerta-sem-telefone">Sem telefone</span>`}
+              </div>
+            `;
+          }).join('')}
         </div>
       </div>
     `;
